@@ -1,29 +1,63 @@
-Overview:
-This project implements a real-time data processing pipeline using MongoDB, Kafka, and Apache Spark. Data is ingested from a MongoDB collection, processed in real-time with Spark Streaming, and published to dynamic Kafka topics based on Match_Id.
+# Real-Time Data Processing Pipeline
 
-Features:
+A real-time streaming pipeline that takes ball-by-ball cricket data stored in MongoDB, publishes it to **per-match Kafka topics**, and re-groups/re-streams it with **Apache Spark Streaming**, so downstream consumers can subscribe to a single match's live event stream.
 
-MongoDB Integration: Fetches and processes ball-by-ball cricket data stored in MongoDB.
+## How it works
 
-Dynamic Kafka Topics: Publishes data to Kafka topics dynamically generated using Match_Id for targeted real-time streaming.
+```mermaid
+flowchart LR
+    A[(MongoDB<br/>Ball_by_Ball.data)] -->|read records| B[Kafka Producer]
+    B -->|publish by Match_Id| C[["Kafka Topic<br/>match_&lt;Match_Id&gt;"]]
+    C --> D[Spark Streaming<br/>StreamingContext]
+    D -->|parse JSON| E[groupByKey<br/>by Match_Id]
+    E -->|re-publish per match| C
+```
 
-Spark Streaming: Leverages Apache Spark for real-time data processing and transformation.
+- **MongoDB** holds the raw ball-by-ball records (`Ball_by_Ball.data`).
+- A **Kafka producer** reads each record and publishes it to a topic named `match_<Match_Id>`, so every match gets its own topic.
+- A **Spark Streaming** job consumes the stream, parses the JSON payloads, and groups records by `Match_Id`.
+- Grouped records are re-published back to their match-specific Kafka topic for downstream consumers.
+- A delivery callback logs whether each Kafka publish succeeded or failed.
 
-Custom Callbacks: Provides delivery reports for Kafka message status.
+## Tech stack
 
+- Python 3
+- [`pymongo`](https://pymongo.readthedocs.io/) — MongoDB client
+- [`confluent-kafka`](https://github.com/confluentinc/confluent-kafka-python) — Kafka producer
+- [Apache Spark](https://spark.apache.org/) (`pyspark`, Spark Streaming)
 
-Requirements: 
-Python 3.x
-MongoDB
-Apache Kafka
-Apache Spark
+## Requirements
 
-Code Highlights:
+- Python 3.x
+- A running MongoDB instance (default: `mongodb://localhost:27017/`)
+- A running Kafka broker (default: `localhost:9092`)
+- Apache Spark with the Python bindings (`pyspark`)
 
-MongoDB Connection: Establishes a connection to MongoDB and accesses the Ball_by_Ball database.
+Install the Python dependencies:
 
-Kafka Producer: Publishes JSON-encoded cricket data to dynamically generated Kafka topics.
+```bash
+pip install pymongo confluent-kafka pyspark
+```
 
-Spark Streaming Context: Processes incoming data streams in real-time using Spark.
+## Usage
 
-Custom Kafka Callbacks: Logs message delivery statuses.
+1. Start MongoDB and Kafka locally (or point `MONGO_CONNECTION_STRING` / `KAFKA_BOOTSTRAP_SERVERS` in `pipeline_code.py` at your own instances).
+2. Load ball-by-ball match data into the `Ball_by_Ball.data` MongoDB collection.
+3. Run the pipeline:
+
+```bash
+python pipeline_code.py
+```
+
+Each match's events will be published to its own Kafka topic (`match_<Match_Id>`), and delivery status will be printed to the console.
+
+## Project structure
+
+```
+.
+└── pipeline_code.py   # MongoDB -> Kafka producer -> Spark Streaming -> Kafka
+```
+
+## Author
+
+[AlizaSaadi](https://github.com/AlizaSaadi)
