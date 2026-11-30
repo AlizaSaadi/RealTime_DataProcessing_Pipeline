@@ -1,5 +1,10 @@
 # Real-Time Data Processing Pipeline
 
+[![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logoColor=white&logo=python)](https://www.python.org/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logoColor=white&logo=mongodb)](https://www.mongodb.com/)
+[![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-231F20?style=flat&logoColor=white&logo=apachekafka)](https://kafka.apache.org/)
+[![Apache Spark](https://img.shields.io/badge/Apache%20Spark-E25A1C?style=flat&logoColor=white&logo=apachespark)](https://spark.apache.org/)
+
 A real-time streaming pipeline that takes ball-by-ball cricket data stored in MongoDB, publishes it to **per-match Kafka topics**, and re-groups/re-streams it with **Apache Spark Streaming**, so downstream consumers can subscribe to a single match's live event stream.
 
 ## How it works
